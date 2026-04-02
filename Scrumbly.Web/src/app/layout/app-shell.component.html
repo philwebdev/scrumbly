@@ -1,0 +1,42 @@
+<div class="min-h-screen flex flex-column">
+  <p-menubar [model]="menuItems()">
+    <ng-template pTemplate="start">
+      <div class="flex align-items-center gap-2">
+        <img class="logo" src="/assets/logo_scrumbly.png" alt="Scrumbly logo" />
+        <div class="flex flex-column line-height-2">
+          <span class="text-xl font-semibold">{{ 'app.brand' | translate }}</span>
+          <span class="text-color-secondary hidden md:inline">{{ 'app.tagline' | translate }}</span>
+        </div>
+      </div>
+    </ng-template>
+    <ng-template pTemplate="end">
+      <p-dropdown
+        [options]="langOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="i18n.lang()"
+        (onChange)="i18n.setLang($event.value)"
+        appendTo="body"
+        styleClass="mr-2"
+      ></p-dropdown>
+
+      <button
+        pButton
+        type="button"
+        class="p-button-text"
+        icon="pi pi-user"
+        (click)="userMenu.toggle($event)"
+      ></button>
+      <p-menu #userMenu [popup]="true" [model]="userMenuItems()"></p-menu>
+    </ng-template>
+  </p-menubar>
+
+  <p-progressBar *ngIf="loader.isLoading() > 0" mode="indeterminate" styleClass="loader-bar"></p-progressBar>
+
+  <main class="flex-1 surface-ground">
+    <div class="content p-3 md:p-4">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+</div>
+

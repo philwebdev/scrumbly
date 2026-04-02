@@ -1,0 +1,66 @@
+<div class="min-h-screen flex align-items-center justify-content-center p-3">
+  <div class="grid w-full" style="max-width: 980px">
+    <div class="col-12 md:col-6 flex align-items-center">
+      <div class="p-4">
+        <div class="flex align-items-center gap-2 mb-3">
+          <img class="logo" src="/assets/logo_scrumbly.png" alt="Scrumbly logo" />
+          <div>
+            <div class="text-3xl font-semibold">{{ 'app.brand' | translate }}</div>
+            <div class="text-color-secondary">{{ 'login.subtitle' | translate }}</div>
+          </div>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <p-tag [value]="'login.tagPlanningPoker' | translate" severity="info"></p-tag>
+          <p-tag [value]="'login.tagSelfHosted' | translate" severity="success"></p-tag>
+          <p-tag [value]="'login.tagModularMonolith' | translate" severity="warning"></p-tag>
+        </div>
+        <p-divider></p-divider>
+        <div class="text-color-secondary">
+          {{ 'login.tip' | translate }} <code>ADMIN_USERNAME</code> / <code>ADMIN_PASSWORD</code>.
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 md:col-6">
+      <p-card>
+        <ng-template pTemplate="header">
+          <div class="px-3 pt-3">
+            <div class="text-xl font-semibold">{{ 'login.title' | translate }}</div>
+            <div class="text-color-secondary">{{ 'login.welcome' | translate }}</div>
+          </div>
+        </ng-template>
+
+        <form class="flex flex-column gap-3" [formGroup]="form" (ngSubmit)="onSubmit()">
+          <div class="flex flex-column gap-2">
+            <label for="username" class="font-medium">{{ 'common.username' | translate }}</label>
+            <input id="username" pInputText type="text" formControlName="username" autocomplete="username" class="w-full" />
+          </div>
+
+          <div class="flex flex-column gap-2">
+            <label for="password" class="font-medium">{{ 'common.password' | translate }}</label>
+            <p-password
+              inputId="password"
+              formControlName="password"
+              [feedback]="false"
+              [toggleMask]="true"
+              [inputStyle]="{ width: '100%' }"
+              [style]="{ width: '100%' }"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <button
+            pButton
+            type="submit"
+            icon="pi pi-sign-in"
+            [label]="'login.submit' | translate"
+            [loading]="loading()"
+            [disabled]="form.invalid"
+          ></button>
+          <small class="p-error" *ngIf="error()">{{ error() }}</small>
+        </form>
+      </p-card>
+    </div>
+  </div>
+</div>
+

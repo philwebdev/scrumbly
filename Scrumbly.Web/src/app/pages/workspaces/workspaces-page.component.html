@@ -1,0 +1,115 @@
+<p-toast></p-toast>
+
+<div class="grid">
+  <div class="col-12 md:col-4" *ngIf="canCreateWorkspace()">
+    <p-card>
+      <ng-template pTemplate="header">
+        <div class="px-3 pt-3">
+          <div class="text-xl font-semibold">{{ 'workspaces.createTitle' | translate }}</div>
+          <div class="text-color-secondary">{{ 'workspaces.createSubtitle' | translate }}</div>
+        </div>
+      </ng-template>
+
+      <form class="flex flex-column gap-2" [formGroup]="form" (ngSubmit)="create()">
+        <div class="flex flex-column gap-2">
+          <label for="ws-name" class="font-medium">{{ 'workspaces.nameLabel' | translate }}</label>
+          <input id="ws-name" pInputText type="text" formControlName="name" class="w-full" />
+        </div>
+        <button
+          pButton
+          type="submit"
+          icon="pi pi-plus"
+          [label]="'common.create' | translate"
+          [loading]="loading()"
+          [disabled]="form.invalid"
+        ></button>
+        <small class="p-error" *ngIf="error()">{{ error() }}</small>
+      </form>
+    </p-card>
+  </div>
+
+  <div class="col-12 md:col-8">
+    <p-card>
+      <ng-template pTemplate="header">
+        <div class="px-3 pt-3 flex align-items-start justify-content-between gap-3">
+          <div>
+            <div class="text-xl font-semibold">{{ 'workspaces.title' | translate }}</div>
+            <div class="text-color-secondary">{{ 'workspaces.subtitle' | translate }}</div>
+          </div>
+          <button
+            pButton
+            class="p-button-outlined"
+            icon="pi pi-refresh"
+            [label]="'common.refresh' | translate"
+            (click)="load()"
+            [loading]="loading()"
+          ></button>
+        </div>
+      </ng-template>
+
+      <p-table [value]="items()" [loading]="loading()" [rows]="10" [paginator]="items().length > 10">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ 'common.name' | translate }}</th>
+            <th style="width: 260px"></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-w>
+          <tr>
+            <td class="font-medium">{{ w.name }}</td>
+            <td class="text-right">
+              <div class="flex gap-2 justify-content-end flex-wrap">
+                <button
+                  *ngIf="canEditWorkspace(w.id)"
+                  pButton
+                  class="p-button-text p-button-sm"
+                  icon="pi pi-pencil"
+                  [label]="'common.edit' | translate"
+                  (click)="openEdit(w)"
+                ></button>
+                <a class="no-underline" [routerLink]="['/workspaces', w.id, 'teams']">
+                  <button pButton class="p-button-sm" icon="pi pi-users" [label]="'app.teams' | translate"></button>
+                </a>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="2" class="text-color-secondary">{{ 'workspaces.empty' | translate }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </p-card>
+  </div>
+</div>
+
+<p-dialog
+  [visible]="editOpen()"
+  (visibleChange)="!$event && closeEdit()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '520px', maxWidth: '95vw' }"
+  [header]="'common.edit' | translate"
+>
+  <form class="flex flex-column gap-2" [formGroup]="editForm">
+    <div class="flex flex-column gap-2">
+      <label for="ws-edit-name" class="font-medium">{{ 'common.name' | translate }}</label>
+      <input id="ws-edit-name" pInputText type="text" formControlName="name" class="w-full" autofocus />
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button pButton class="p-button-text" [label]="'common.cancel' | translate" (click)="closeEdit()" [disabled]="loading()"></button>
+    <button
+      pButton
+      icon="pi pi-check"
+      [label]="'common.save' | translate"
+      (click)="saveEdit()"
+      [loading]="loading()"
+      [disabled]="editForm.invalid || loading()"
+    ></button>
+  </ng-template>
+</p-dialog>
+

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Scrumbly.Modules.Identity\Scrumbly.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Scrumbly.Modules.PlanningPoker\Scrumbly.Modules.PlanningPoker.csproj" />
+    <ProjectReference Include="..\Scrumbly.Modules.Stories\Scrumbly.Modules.Stories.csproj" />
+    <ProjectReference Include="..\Scrumbly.Modules.Teams\Scrumbly.Modules.Teams.csproj" />
+    <ProjectReference Include="..\Scrumbly.Modules.Workspaces\Scrumbly.Modules.Workspaces.csproj" />
+  </ItemGroup>
+
+</Project>

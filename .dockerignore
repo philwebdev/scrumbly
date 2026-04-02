@@ -1,0 +1,10 @@
+**/.git
+**/.vs
+**/bin
+**/obj
+**/node_modules
+Scrumbly.Web/dist
+Scrumbly.Web/.angular
+**/*.user
+**/*.suo
+**/.DS_Store

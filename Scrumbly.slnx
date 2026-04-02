@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Scrumbly.Api/Scrumbly.Api.csproj" />
+  <Project Path="Scrumbly.Infrastructure/Scrumbly.Infrastructure.csproj" />
+  <Project Path="Scrumbly.Modules.Identity/Scrumbly.Modules.Identity.csproj" />
+  <Project Path="Scrumbly.Modules.PlanningPoker/Scrumbly.Modules.PlanningPoker.csproj" />
+  <Project Path="Scrumbly.Modules.Stories/Scrumbly.Modules.Stories.csproj" />
+  <Project Path="Scrumbly.Modules.Teams/Scrumbly.Modules.Teams.csproj" />
+  <Project Path="Scrumbly.Modules.Workspaces/Scrumbly.Modules.Workspaces.csproj" />
+</Solution>

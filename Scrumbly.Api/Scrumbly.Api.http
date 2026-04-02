@@ -1,0 +1,6 @@
+@Scrumbly.Api_HostAddress = http://localhost:5102
+
+GET {{Scrumbly.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

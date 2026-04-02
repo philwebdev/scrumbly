@@ -1,0 +1,140 @@
+<p-toast></p-toast>
+
+<div class="grid">
+  <div class="col-12">
+    <p-card>
+      <ng-template pTemplate="content">
+        <div class="flex align-items-start justify-content-between gap-3">
+          <div>
+            <div class="text-2xl font-semibold">{{ 'teams.title' | translate }}</div>
+            <div class="text-color-secondary mt-1">{{ 'teams.subtitle' | translate }}</div>
+          </div>
+          <div class="flex gap-2">
+            <a class="no-underline hidden md:inline-flex" routerLink="/workspaces">
+              <button pButton class="p-button-outlined" icon="pi pi-arrow-left" [label]="'app.workspaces' | translate"></button>
+            </a>
+            <button *ngIf="canCreateTeam()" pButton icon="pi pi-plus" [label]="'teams.new' | translate" (click)="openCreate()"></button>
+            <button
+              pButton
+              class="p-button-outlined"
+              icon="pi pi-refresh"
+              [label]="'common.refresh' | translate"
+              (click)="loadTeams()"
+              [loading]="loading()"
+            ></button>
+          </div>
+        </div>
+      </ng-template>
+    </p-card>
+  </div>
+
+  <div class="col-12">
+    <p-card>
+      <ng-template pTemplate="header">
+        <div class="px-3 pt-3">
+          <div class="text-xl font-semibold">{{ 'teams.listTitle' | translate }}</div>
+          <div class="text-color-secondary">{{ 'teams.listSubtitle' | translate }}</div>
+        </div>
+      </ng-template>
+      <ng-template pTemplate="content">
+        <p-table [value]="teams()" [loading]="loading()" dataKey="id" responsiveLayout="scroll" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>{{ 'teams.teamColumn' | translate }}</th>
+              <th style="width: 260px"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-t>
+            <tr>
+              <td>
+                <div class="font-medium">{{ t.name }}</div>
+              </td>
+              <td class="text-right">
+                <div class="flex gap-2 justify-content-end flex-wrap">
+                  <button
+                    *ngIf="canCreateTeam()"
+                    pButton
+                    class="p-button-text p-button-sm"
+                    icon="pi pi-pencil"
+                    [label]="'common.edit' | translate"
+                    (click)="openEdit(t)"
+                  ></button>
+                  <a class="no-underline" [routerLink]="['/workspaces', workspaceId(), 'teams', t.id]">
+                    <button pButton class="p-button-outlined p-button-sm" icon="pi pi-external-link" [label]="'common.open' | translate"></button>
+                  </a>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="2" class="text-color-secondary">{{ 'teams.empty' | translate }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </ng-template>
+    </p-card>
+  </div>
+</div>
+
+<p-dialog
+  [header]="'teams.dialogTitle' | translate"
+  [(visible)]="createOpen"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '520px', maxWidth: '95vw' }"
+>
+  <div class="text-color-secondary mb-3">
+    {{ 'teams.dialogSubtitle' | translate }}
+  </div>
+
+  <form class="flex flex-column gap-2" [formGroup]="createForm" (ngSubmit)="createTeam()">
+    <div class="flex flex-column gap-2">
+      <label for="team-name" class="font-medium">{{ 'teams.nameLabel' | translate }}</label>
+      <input id="team-name" pInputText type="text" formControlName="name" class="w-full" autofocus />
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button pButton class="p-button-text" [label]="'common.cancel' | translate" (click)="closeCreate()" [disabled]="loading()"></button>
+    <button
+      pButton
+      icon="pi pi-check"
+      [label]="'common.create' | translate"
+      (click)="createTeam()"
+      [loading]="loading()"
+      [disabled]="createForm.invalid || loading()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [visible]="editOpen()"
+  (visibleChange)="!$event && closeEdit()"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '520px', maxWidth: '95vw' }"
+  [header]="'common.edit' | translate"
+>
+  <form class="flex flex-column gap-2" [formGroup]="editForm">
+    <div class="flex flex-column gap-2">
+      <label for="team-edit-name" class="font-medium">{{ 'teams.nameLabel' | translate }}</label>
+      <input id="team-edit-name" pInputText type="text" formControlName="name" class="w-full" autofocus />
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button pButton class="p-button-text" [label]="'common.cancel' | translate" (click)="closeEdit()" [disabled]="loading()"></button>
+    <button
+      pButton
+      icon="pi pi-check"
+      [label]="'common.save' | translate"
+      (click)="saveEdit()"
+      [loading]="loading()"
+      [disabled]="editForm.invalid || loading()"
+    ></button>
+  </ng-template>
+</p-dialog>
+

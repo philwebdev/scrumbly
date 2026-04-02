@@ -1,0 +1,770 @@
+<p-toast></p-toast>
+
+<p-dialog
+  *ngIf="isScrumMaster() || canDeveloperEditStory()"
+  [visible]="editStoryDialogOpen()"
+  (visibleChange)="!$event && closeEditStory()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '900px', maxWidth: '96vw' }"
+  [header]="('common.edit' | translate) + ' · ' + (editStory()?.title ?? '')"
+>
+  <div class="grid">
+    <div class="col-12">
+      <div class="font-medium mb-2">{{ 'common.title' | translate }}</div>
+      <input
+        pInputText
+        class="w-full"
+        [ngModel]="editTitle()"
+        (ngModelChange)="editTitle.set($event)"
+        [placeholder]="'common.title' | translate"
+        [disabled]="savingStory() || (!isScrumMaster() && !teamSettings()?.devCanEditTitle)"
+      />
+    </div>
+
+    <div class="col-12 md:col-6">
+      <div class="font-medium mb-2">{{ 'common.status' | translate }}</div>
+      <p-dropdown
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="editStory()?.status"
+        (onChange)="saveStory({ status: $event.value })"
+        class="w-full"
+        appendTo="body"
+        [disabled]="savingStory() || (!isScrumMaster() && !teamSettings()?.devCanEditStatus)"
+      ></p-dropdown>
+    </div>
+    <div class="col-12 md:col-6">
+      <div class="font-medium mb-2">{{ 'common.assignee' | translate }}</div>
+      <p-dropdown
+        *ngIf="!assigneeLockedForDeveloper(editStory()); else assigneeReadonly"
+        [options]="assigneeEditOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="editStory()?.assigneeUserId ?? null"
+        (onChange)="saveStory({ assigneeUserId: $event.value ?? '' })"
+        class="w-full"
+        appendTo="body"
+        [disabled]="savingStory()"
+      ></p-dropdown>
+      <ng-template #assigneeReadonly>
+        <div class="text-color-secondary py-2">{{ assigneeLabel(editStory()?.assigneeUserId) }}</div>
+      </ng-template>
+    </div>
+
+    <div class="col-12">
+      <div class="font-medium mb-2">{{ 'common.descriptionOptional' | translate }}</div>
+      <textarea
+        pInputTextarea
+        class="w-full"
+        rows="4"
+        [ngModel]="editDescription()"
+        (ngModelChange)="editDescription.set($event)"
+        [placeholder]="'common.descriptionOptional' | translate"
+        [disabled]="!isScrumMaster() && !teamSettings()?.devCanEditDescription"
+      ></textarea>
+      <div class="flex justify-content-end mt-2">
+        <button
+          pButton
+          class="p-button-outlined"
+          icon="pi pi-save"
+          [label]="'common.save' | translate"
+          (click)="saveStory({ title: (editTitle() || '').trim(), description: (editDescription() || '').trim() ? editDescription() : null }, { closeModal: true })"
+          [loading]="savingStory()"
+          [disabled]="storySaveDisabled()"
+        ></button>
+      </div>
+    </div>
+
+    <div class="col-12" *ngIf="isScrumMaster()">
+      <p-divider></p-divider>
+      <div class="text-xl font-semibold mb-2">{{ 'common.tasks' | translate }}</div>
+
+      <div class="mb-3">
+        <div class="flex flex-column md:flex-row gap-2 align-items-stretch">
+          <span class="p-input-icon-right w-full">
+            <i class="pi pi-list"></i>
+            <input
+              pInputText
+              class="w-full"
+              [(ngModel)]="newTaskTitle"
+              [placeholder]="'common.title' | translate"
+              (keydown.enter)="addTask()"
+            />
+          </span>
+          <button
+            pButton
+            icon="pi pi-plus"
+            class="p-button-outlined md:ml-2"
+            [label]="'common.add' | translate"
+            (click)="addTask()"
+            [disabled]="!newTaskTitle.trim() || tasksLoading()"
+          ></button>
+        </div>
+      </div>
+
+      <p-table [value]="tasks()" [loading]="tasksLoading()" responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 90px" class="text-center">{{ 'common.done' | translate }}</th>
+            <th>{{ 'common.title' | translate }}</th>
+            <th style="width: 260px">{{ 'common.assignee' | translate }}</th>
+            <th style="width: 120px"></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-t>
+          <tr>
+            <td class="text-center">
+              <p-checkbox [binary]="true" [ngModel]="t.isDone" (onChange)="toggleTaskDone(t, $event.checked)"></p-checkbox>
+            </td>
+            <td>
+              <div class="flex align-items-center gap-2">
+                <i class="pi pi-check-circle text-green-400" *ngIf="t.isDone"></i>
+                <span [ngClass]="t.isDone ? 'line-through text-color-secondary' : ''">{{ t.title }}</span>
+              </div>
+            </td>
+            <td>
+              <p-dropdown
+                [options]="memberOptions()"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="t.assigneeUserId"
+                (onChange)="assignTask(t, $event.value)"
+                class="w-full"
+                appendTo="body"
+              ></p-dropdown>
+            </td>
+            <td class="text-right">
+              <button
+                pButton
+                class="p-button-text p-button-danger p-button-sm"
+                icon="pi pi-trash"
+                [label]="'common.remove' | translate"
+                (click)="deleteTask(t)"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="4" class="text-color-secondary py-5 text-center">—</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</p-dialog>
+
+<p-dialog
+  [visible]="taskDialogOpen()"
+  (visibleChange)="!$event && closeTasks()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '720px', maxWidth: '92vw' }"
+  [header]="('common.tasks' | translate) + ' · ' + (taskDialogStory()?.title ?? '')"
+>
+  <div class="mb-3" *ngIf="isScrumMaster()">
+    <div class="flex flex-column md:flex-row gap-2 align-items-stretch">
+      <span class="p-input-icon-right w-full">
+        <i class="pi pi-list"></i>
+        <input
+          pInputText
+          class="w-full"
+          [(ngModel)]="newTaskTitle"
+          [placeholder]="'common.title' | translate"
+          [attr.title]="'common.title' | translate"
+          (keydown.enter)="addTask()"
+        />
+      </span>
+      <button
+        pButton
+        icon="pi pi-plus"
+        class="p-button-outlined md:ml-2"
+        [label]="'common.add' | translate"
+        [attr.title]="'common.add' | translate"
+        (click)="addTask()"
+        [disabled]="!newTaskTitle.trim() || tasksLoading()"
+      ></button>
+    </div>
+  </div>
+
+  <p-table [value]="tasks()" [loading]="tasksLoading()" responsiveLayout="scroll" styleClass="p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 90px" class="text-center">{{ 'common.done' | translate }}</th>
+        <th>{{ 'common.title' | translate }}</th>
+        <th style="width: 260px">{{ 'common.assignee' | translate }}</th>
+        <th style="width: 120px"></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-t>
+      <tr>
+        <td class="text-center">
+          <p-checkbox
+            [binary]="true"
+            [ngModel]="t.isDone"
+            (onChange)="toggleTaskDone(t, $event.checked)"
+            [disabled]="!isScrumMaster()"
+          ></p-checkbox>
+        </td>
+        <td>
+          <div class="flex align-items-center gap-2">
+            <i class="pi pi-check-circle text-green-400" *ngIf="t.isDone"></i>
+            <span [ngClass]="t.isDone ? 'line-through text-color-secondary' : ''">{{ t.title }}</span>
+          </div>
+        </td>
+        <td>
+          <p-dropdown
+            [options]="memberOptions()"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="t.assigneeUserId"
+            (onChange)="assignTask(t, $event.value)"
+            [disabled]="!isScrumMaster()"
+            class="w-full"
+            appendTo="body"
+          ></p-dropdown>
+        </td>
+        <td class="text-right">
+          <button
+            *ngIf="isScrumMaster()"
+            pButton
+            class="p-button-text p-button-danger p-button-sm"
+            icon="pi pi-trash"
+            [label]="'common.remove' | translate"
+            (click)="deleteTask(t)"
+          ></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4" class="text-color-secondary py-5 text-center">
+          <div class="text-lg font-medium mb-2">{{ 'common.tasks' | translate }}</div>
+          <div class="text-sm">{{ 'stories.empty' | translate }}</div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>
+
+<p-dialog
+  *ngIf="isScrumMaster()"
+  [visible]="resetDialogOpen()"
+  (visibleChange)="!$event && cancelResetDialog()"
+  [modal]="true"
+  [closable]="!resetting()"
+  [dismissableMask]="!resetting()"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '420px' }"
+  [header]="'poker.resetEstimateTitle' | translate"
+>
+  <div class="text-color-secondary">
+    {{ 'poker.resetEstimateConfirm' | translate }}
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      class="p-button-text"
+      [label]="'common.no' | translate"
+      [attr.aria-label]="'common.no' | translate"
+      [attr.title]="'common.no' | translate"
+      (click)="cancelResetDialog()"
+      [disabled]="resetting()"
+    ></button>
+    <button
+      pButton
+      class="p-button-danger"
+      icon="pi pi-refresh"
+      [label]="'common.yes' | translate"
+      [attr.aria-label]="'common.yes' | translate"
+      [attr.title]="'common.yes' | translate"
+      (click)="confirmResetAndRestart()"
+      [loading]="resetting()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<div class="grid">
+  <div class="col-12">
+    <p-card>
+      <ng-template pTemplate="content">
+        <div class="flex align-items-start justify-content-between gap-3 flex-wrap">
+          <div>
+            <div class="text-2xl font-semibold">{{ teamName() || ('team.fallbackName' | translate) }}</div>
+            <div class="text-color-secondary mt-1">{{ 'team.subtitle' | translate }}</div>
+          </div>
+          <div class="flex gap-2">
+            <a class="no-underline" [routerLink]="['/workspaces', workspaceId(), 'teams']">
+              <button pButton class="p-button-outlined" icon="pi pi-arrow-left" [label]="'app.teams' | translate"></button>
+            </a>
+            <button pButton class="p-button-outlined" icon="pi pi-refresh" [label]="'common.refresh' | translate" (click)="refreshAll()"></button>
+          </div>
+        </div>
+      </ng-template>
+    </p-card>
+  </div>
+
+  <div class="col-12">
+    <p-card>
+      <ng-template pTemplate="content">
+        <p-tabView>
+          <p-tabPanel [header]="'team.tabs.stories' | translate">
+            <div class="grid">
+              <div class="col-12">
+                <p-card>
+                  <ng-template pTemplate="header">
+                    <div class="px-3 pt-3">
+                      <div class="text-xl font-semibold">{{ 'stories.backlogTitle' | translate }}</div>
+                      <div class="text-color-secondary">{{ 'stories.backlogSubtitle' | translate }}</div>
+                    </div>
+                  </ng-template>
+                  <ng-template pTemplate="content">
+                    <div class="mb-3">
+                      <div class="flex flex-wrap align-items-center gap-2">
+                        <button
+                          *ngIf="isScrumMaster()"
+                          pButton
+                          class="p-button-outlined p-button-sm"
+                          icon="pi pi-plus"
+                          [label]="'common.create' | translate"
+                          (click)="openCreateStory()"
+                        ></button>
+                        <button
+                          pButton
+                          class="p-button-outlined p-button-sm"
+                          icon="pi pi-sliders-h"
+                          label="Filters"
+                          (click)="openFilters()"
+                        ></button>
+
+                        <button
+                          *ngIf="activeFilterChips().length"
+                          pButton
+                          class="p-button-text p-button-sm"
+                          icon="pi pi-filter-slash"
+                          label="Clear"
+                          [attr.title]="'Clear all filters'"
+                          [attr.aria-label]="'Clear all filters'"
+                          (click)="clearFilters()"
+                        ></button>
+                      </div>
+
+                      <div class="flex flex-wrap gap-2 mt-2" *ngIf="activeFilterChips().length">
+                        <p-chip
+                          *ngFor="let c of activeFilterChips()"
+                          [label]="c.label"
+                          [removable]="true"
+                          (onRemove)="removeFilterChip(c)"
+                        ></p-chip>
+                      </div>
+                    </div>
+
+                    <p-dialog
+                      [visible]="filtersDialogOpen()"
+                      (visibleChange)="!$event && closeFilters()"
+                      [modal]="true"
+                      [draggable]="false"
+                      [resizable]="false"
+                      [style]="{ width: '760px', maxWidth: '92vw', height: '80vh' }"
+                      [contentStyle]="{ overflow: 'visible' }"
+                      header="Filters"
+                    >
+                      <div class="grid">
+                        <div class="col-12 md:col-6">
+                          <div class="text-sm text-color-secondary mb-2">Status</div>
+                          <p-multiSelect
+                            class="w-full"
+                            [options]="statusOptions"
+                            optionLabel="label"
+                            optionValue="value"
+                            [ngModel]="filterStatus()"
+                            (onChange)="filterStatus.set($event.value ?? [])"
+                            appendTo="body"
+                            [showClear]="true"
+                            defaultLabel="Select statuses"
+                          ></p-multiSelect>
+                        </div>
+
+                        <div class="col-12 md:col-6">
+                          <div class="text-sm text-color-secondary mb-2">{{ 'common.assignee' | translate }}</div>
+                          <p-multiSelect
+                            class="w-full"
+                            [options]="assigneeMultiOptions()"
+                            optionLabel="label"
+                            optionValue="value"
+                            [ngModel]="filterAssignee()"
+                            (onChange)="filterAssignee.set($event.value ?? [])"
+                            appendTo="body"
+                            [showClear]="true"
+                            [defaultLabel]="'Select assignees'"
+                          ></p-multiSelect>
+                        </div>
+
+                        <div class="col-12 md:col-6">
+                          <div class="text-sm text-color-secondary mb-2">Voting</div>
+                          <p-multiSelect
+                            class="w-full"
+                            [options]="pokerMultiOptions()"
+                            optionLabel="label"
+                            optionValue="value"
+                            [ngModel]="filterPokerState()"
+                            (onChange)="filterPokerState.set($event.value ?? [])"
+                            appendTo="body"
+                            [showClear]="true"
+                            defaultLabel="Select voting states"
+                          ></p-multiSelect>
+                        </div>
+
+                        <ng-container *ngIf="estimateRangeOptions().length">
+                          <div class="col-12 md:col-3">
+                            <div class="text-sm text-color-secondary mb-2">{{ 'common.estimate' | translate }} min</div>
+                            <p-dropdown
+                              class="w-full"
+                              [options]="estimateMinOptions()"
+                              optionLabel="label"
+                              optionValue="value"
+                              [ngModel]="filterEstimateMin()"
+                              (onChange)="filterEstimateMin.set($event.value)"
+                              appendTo="body"
+                              [showClear]="true"
+                            ></p-dropdown>
+                          </div>
+                          <div class="col-12 md:col-3">
+                            <div class="text-sm text-color-secondary mb-2">{{ 'common.estimate' | translate }} max</div>
+                            <p-dropdown
+                              class="w-full"
+                              [options]="estimateMaxOptions()"
+                              optionLabel="label"
+                              optionValue="value"
+                              [ngModel]="filterEstimateMax()"
+                              (onChange)="filterEstimateMax.set($event.value)"
+                              appendTo="body"
+                              [showClear]="true"
+                            ></p-dropdown>
+                          </div>
+                        </ng-container>
+                      </div>
+
+                      <ng-template pTemplate="footer">
+                        <button pButton class="p-button-text" label="Close" (click)="closeFilters()"></button>
+                        <button pButton class="p-button-text" label="Clear" (click)="clearFilters()"></button>
+                      </ng-template>
+                    </p-dialog>
+
+                    <p-table
+                      [value]="filteredStories()"
+                      [loading]="storiesLoading()"
+                      [rows]="10"
+                      [paginator]="filteredStories().length > 10"
+                      responsiveLayout="scroll"
+                      styleClass="p-datatable-sm"
+                    >
+                      <ng-template pTemplate="header">
+                        <tr>
+                          <th style="min-width: 360px; width: 45%">{{ 'common.title' | translate }}</th>
+                          <th style="width: 150px">{{ 'common.status' | translate }}</th>
+                          <th style="width: 220px">{{ 'common.assignee' | translate }}</th>
+                          <th style="width: 170px">{{ 'common.estimate' | translate }}</th>
+                          <th style="width: 170px"></th>
+                          <th style="width: 220px"></th>
+                        </tr>
+                      </ng-template>
+                      <ng-template pTemplate="body" let-s>
+                        <tr>
+                          <td style="white-space: normal; word-break: break-word">
+                            <div class="font-medium" style="white-space: normal; word-break: break-word">{{ s.title }}</div>
+                            <div class="text-color-secondary text-sm" *ngIf="s.description">{{ s.description }}</div>
+                          </td>
+                          <td>
+                            <p-tag [value]="'storiesStatus.' + s.status | translate" severity="info"></p-tag>
+                          </td>
+                          <td>
+                            <span class="text-color-secondary">{{ assigneeLabel(s.assigneeUserId) }}</span>
+                          </td>
+                          <td>
+                            <span class="font-medium">{{ s.estimateValue ?? '—' }}</span>
+                          </td>
+                          <td class="text-right">
+                            <ng-container *ngIf="isScrumMaster(); else participateBtn">
+                              <button
+                                *ngIf="!s.estimateValue && !(storyActiveSessionId()[s.id]); else openSessionBtn"
+                                pButton
+                                class="p-button-outlined p-button-sm"
+                                icon="pi pi-bolt"
+                                [label]="'common.start' | translate"
+                                (click)="startPoker(s.id)"
+                                [loading]="startingStoryId() === s.id"
+                              ></button>
+                              <ng-template #openSessionBtn>
+                                <button
+                                  *ngIf="!s.estimateValue"
+                                  pButton
+                                  class="p-button-outlined p-button-sm"
+                                  icon="pi pi-play"
+                                  [label]="'poker.openSession' | translate"
+                                  (click)="participate(s.id)"
+                                ></button>
+                              </ng-template>
+                            </ng-container>
+                            <ng-template #participateBtn>
+                              <button
+                                *ngIf="!s.estimateValue"
+                                pButton
+                                class="p-button-outlined p-button-sm"
+                                icon="pi pi-play"
+                                [label]="'team.participate' | translate"
+                                (click)="participate(s.id)"
+                                [disabled]="!(storyActiveSessionId()[s.id])"
+                              ></button>
+                            </ng-template>
+                          </td>
+                          <td class="text-right">
+                            <ng-container *ngIf="isScrumMaster()">
+                              <button
+                                *ngIf="s.estimateValue"
+                                pButton
+                                class="p-button-text p-button-danger p-button-sm"
+                                icon="pi pi-refresh"
+                                [label]="'poker.resetEstimate' | translate"
+                                [attr.aria-label]="'poker.resetEstimate' | translate"
+                                [attr.title]="'poker.resetEstimate' | translate"
+                                (click)="openResetDialog(s.id)"
+                              ></button>
+                            </ng-container>
+                            <button
+                              *ngIf="isScrumMaster() || canDeveloperEditStory()"
+                              pButton
+                              class="p-button-text p-button-sm"
+                              icon="pi pi-pencil"
+                              [label]="'common.edit' | translate"
+                              [attr.title]="'common.edit' | translate"
+                              (click)="openEditStory(s)"
+                            ></button>
+                          </td>
+                        </tr>
+                      </ng-template>
+                      <ng-template pTemplate="emptymessage">
+                        <tr>
+                          <td colspan="6" class="text-color-secondary">{{ 'stories.empty' | translate }}</td>
+                        </tr>
+                      </ng-template>
+                    </p-table>
+                  </ng-template>
+                </p-card>
+              </div>
+            </div>
+          </p-tabPanel>
+
+          <p-tabPanel [header]="'team.tabs.members' | translate">
+            <div class="text-color-secondary mb-3" *ngIf="!isScrumMaster()">
+              {{ 'team.developerReadOnly' | translate }}
+            </div>
+            <div class="grid" *ngIf="isScrumMaster()">
+              <div class="col-12 md:col-5">
+                <div class="flex flex-column gap-2">
+                  <label class="font-medium">{{ 'common.username' | translate }}</label>
+                  <input pInputText type="text" [(ngModel)]="newMemberUsername" [placeholder]="'team.usernameExample' | translate" class="w-full" />
+                </div>
+              </div>
+              <div class="col-12 md:col-4">
+                <div class="flex flex-column gap-2">
+                  <label class="font-medium">{{ 'common.role' | translate }}</label>
+                  <p-dropdown
+                    [options]="teamRoles"
+                    optionLabel="label"
+                    optionValue="value"
+                    [(ngModel)]="newMemberRole"
+                    class="w-full"
+                    appendTo="body"
+                  ></p-dropdown>
+                </div>
+              </div>
+              <div class="col-12 md:col-3 flex align-items-end">
+                <button
+                  pButton
+                  icon="pi pi-user-plus"
+                  [label]="'team.invite' | translate"
+                  (click)="addMember()"
+                  [loading]="membersLoading()"
+                  [disabled]="!isScrumMaster() || !newMemberUsername.trim()"
+                  class="w-full"
+                ></button>
+              </div>
+            </div>
+
+            <p-divider></p-divider>
+
+            <p-table [value]="members()" [loading]="membersLoading()" responsiveLayout="scroll" styleClass="p-datatable-sm">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th>{{ 'common.user' | translate }}</th>
+                  <th style="width: 220px">{{ 'common.role' | translate }}</th>
+                  <th style="width: 120px"></th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-m>
+                <tr>
+                  <td>
+                    <div class="font-medium">{{ m.username ?? m.userId }}</div>
+                  </td>
+                  <td>
+                    <p-dropdown
+                      [options]="teamRoles"
+                      optionLabel="label"
+                      optionValue="value"
+                      [ngModel]="m.role"
+                      (onChange)="updateMemberRole(m.userId, $event.value)"
+                      class="w-full"
+                      appendTo="body"
+                      [disabled]="!isScrumMaster()"
+                    ></p-dropdown>
+                  </td>
+                  <td class="text-right">
+                    <button
+                      *ngIf="isScrumMaster()"
+                      pButton
+                      class="p-button-text p-button-danger p-button-sm"
+                      icon="pi pi-trash"
+                      [label]="'common.remove' | translate"
+                      (click)="removeMember(m.userId)"
+                    ></button>
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="3" class="text-color-secondary">{{ 'team.membersEmpty' | translate }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </p-tabPanel>
+
+          <p-tabPanel [header]="'team.tabs.deck' | translate" *ngIf="isScrumMaster()">
+            <div class="grid">
+              <div class="col-12 md:col-5">
+                <div class="flex flex-column gap-2">
+                  <label class="font-medium">{{ 'team.deckType' | translate }}</label>
+                  <p-dropdown
+                    [options]="deckTypes"
+                    optionLabel="label"
+                    optionValue="value"
+                    [ngModel]="selectedDeckType()"
+                    (onChange)="onDeckTypeChange($event.value)"
+                    [placeholder]="'team.selectDeck' | translate"
+                    class="w-full"
+                    appendTo="body"
+                    [disabled]="!isScrumMaster()"
+                  ></p-dropdown>
+                </div>
+              </div>
+              <div class="col-12 md:col-7">
+                <div class="flex flex-column gap-2">
+                  <label class="font-medium">{{ 'team.deckValues' | translate }}</label>
+                  <p-chips
+                    [ngModel]="deckValues()"
+                    (ngModelChange)="onDeckValuesChange($event)"
+                    [disabled]="selectedDeckType() !== 'Custom'"
+                    [addOnBlur]="true"
+                    [allowDuplicate]="false"
+                    separator=","
+                    class="w-full"
+                    [placeholder]="'team.deckValuesPlaceholder' | translate"
+                  ></p-chips>
+                  <small class="text-color-secondary" *ngIf="selectedDeckType() !== 'Custom'">
+                    {{ 'team.predefinedDeckHint' | translate }}
+                  </small>
+                  <small class="p-error" *ngIf="deckValuesError()">{{ deckValuesError() }}</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-content-end mt-3">
+              <button
+                pButton
+                icon="pi pi-save"
+                [label]="'common.save' | translate"
+                (click)="saveDeck()"
+                [loading]="savingDeck()"
+                [disabled]="!isScrumMaster() || !!deckValuesError()"
+              ></button>
+            </div>
+
+            <p-divider class="my-4"></p-divider>
+            <div class="text-xl font-semibold mb-2">{{ 'team.developerPermissions' | translate }}</div>
+            <p class="text-color-secondary mb-3">{{ 'team.developerPermissionsHint' | translate }}</p>
+            <div class="grid">
+              <div class="col-12 md:col-6 flex align-items-center justify-content-between gap-3">
+                <span>{{ 'team.selfAssignStories' | translate }}</span>
+                <p-inputSwitch [(ngModel)]="teamConfigDraft.selfAssignStories"></p-inputSwitch>
+              </div>
+              <div class="col-12 md:col-6 flex align-items-center justify-content-between gap-3">
+                <span>{{ 'team.devCanEditTitle' | translate }}</span>
+                <p-inputSwitch [(ngModel)]="teamConfigDraft.devCanEditTitle"></p-inputSwitch>
+              </div>
+              <div class="col-12 md:col-6 flex align-items-center justify-content-between gap-3">
+                <span>{{ 'team.devCanEditDescription' | translate }}</span>
+                <p-inputSwitch [(ngModel)]="teamConfigDraft.devCanEditDescription"></p-inputSwitch>
+              </div>
+              <div class="col-12 md:col-6 flex align-items-center justify-content-between gap-3">
+                <span>{{ 'team.devCanEditStatus' | translate }}</span>
+                <p-inputSwitch [(ngModel)]="teamConfigDraft.devCanEditStatus"></p-inputSwitch>
+              </div>
+            </div>
+            <div class="flex justify-content-end mt-3">
+              <button
+                pButton
+                icon="pi pi-save"
+                [label]="'team.saveDeveloperPermissions' | translate"
+                (click)="saveTeamConfiguration()"
+                [loading]="savingTeamConfig()"
+              ></button>
+            </div>
+          </p-tabPanel>
+        </p-tabView>
+      </ng-template>
+    </p-card>
+  </div>
+</div>
+
+<p-dialog
+  *ngIf="isScrumMaster()"
+  [visible]="createStoryDialogOpen()"
+  (visibleChange)="!$event && closeCreateStory()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '560px', maxWidth: '92vw' }"
+  [header]="'stories.createTitle' | translate"
+>
+  <div class="text-color-secondary mb-3">{{ 'stories.createSubtitle' | translate }}</div>
+  <form class="flex flex-column gap-3" [formGroup]="storyForm">
+    <div class="flex flex-column gap-2">
+      <label for="create-story-title-team" class="font-medium">{{ 'common.title' | translate }}</label>
+      <input id="create-story-title-team" pInputText type="text" formControlName="title" class="w-full" />
+    </div>
+    <div class="flex flex-column gap-2">
+      <label for="create-story-desc-team" class="font-medium">{{ 'common.descriptionOptional' | translate }}</label>
+      <input id="create-story-desc-team" pInputText type="text" formControlName="description" class="w-full" />
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button pButton class="p-button-text" [label]="'common.back' | translate" type="button" (click)="closeCreateStory()"></button>
+    <button
+      pButton
+      icon="pi pi-plus"
+      [label]="'common.create' | translate"
+      type="button"
+      (click)="createStory()"
+      [loading]="storiesLoading()"
+      [disabled]="storyForm.invalid || storiesLoading()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
